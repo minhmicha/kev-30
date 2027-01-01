@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mission Vogelexpedition</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noimageindex">
+<meta name="theme-color" content="#080d0c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="lib/three.min.js" as="script">
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;background:#080d0c;color:#e8efe9;font:16px/1.5 Inter,system-ui,sans-serif}
+main{min-height:100%;display:grid;place-items:center;padding:32px 22px}
+.box{width:min(420px,100%)}
+.k{font-size:13px;color:#8ea19b}
+h1{font:500 clamp(34px,9vw,48px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:10px 0 14px}
+p{color:#b9c7c2;margin:0 0 26px}
+form{position:relative}
+input{width:100%;height:58px;border-radius:16px;border:1px solid #ffffff26;background:#ffffff08;color:#e8efe9;font:500 18px Inter,sans-serif;padding:0 60px 0 18px;outline:none;transition:border-color .2s}
+input:focus{border-color:#c6f08a99}
+button{position:absolute;right:7px;top:7px;width:44px;height:44px;border-radius:12px;border:0;background:#c6f08a;color:#0b1210;font-size:20px;cursor:pointer}
+#m{min-height:1.5em;margin-top:14px;font-size:14px;color:#8ea19b}
+form.nein input{border-color:#ff9b8a;animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.scope{display:block;width:120px;margin-bottom:26px;opacity:.9}
+</style>
+</head>
+<body>
+<main><div class="box">
+<svg class="scope" viewBox="0 0 400 200" aria-hidden="true"><path d="M200 72.6A96 96 0 1 0 200 127.4A96 96 0 1 0 200 72.6Z" fill="none" stroke="#c6f08a" stroke-width="6"/></svg>
+<div class="k">Ziel: streng geheim</div>
+<h1>Mission Vogelexpedition</h1>
+<p>Zugang nur mit Codewort. Es steht auf der Karte in deiner Box.</p>
+<form id="f" autocomplete="off"><input id="w" type="password" inputmode="numeric" placeholder="Codewort" aria-label="Codewort" autocapitalize="none" spellcheck="false"><button aria-label="Öffnen">&#8594;</button></form>
+<div id="m" role="status"></div>
+</div></main>
+<script>
+{
+const $=i=>document.getElementById(i),f=$("f"),w=$("w"),m=$("m");
+const hol=()=>fetch("geschenk.bin").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});let daten=hol();daten.catch(()=>{});let zu=false;
+const norm=v=>v.trim().toLowerCase();
+async function auf(pw,still){if(zu)return;zu=true;if(!still)m.textContent="Wird entschlüsselt …";
+ let b;try{b=await daten}catch{try{daten=hol();b=await daten}catch{zu=false;m.textContent="Laden hat nicht geklappt. Bitte neu laden.";return}}
+ let k;try{const s=crypto.subtle,roh=await s.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]),key=await s.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:b.slice(0,16),iterations:600000},roh,{name:"AES-GCM",length:256},false,["decrypt"]);k=await s.decrypt({name:"AES-GCM",iv:b.slice(16,28)},key,b.slice(28))}
+ catch{zu=false;if(still){try{localStorage.removeItem("mvx-pw")}catch(_){}m.textContent="";return}f.className="nein";m.textContent="Falsches Codewort. Versuch es noch mal.";setTimeout(()=>f.className="",450);w.select();return}
+ try{localStorage.setItem("mvx-pw",pw)}catch(_){}
+ const n=new DataView(k).getUint32(0,true),kopf=JSON.parse(new TextDecoder().decode(new Uint8Array(k,4,n))),u={};let p=4+n;
+ for(const[name,l]of kopf.f){u[name]=URL.createObjectURL(new Blob([k.slice(p,p+l)],{type:"image/jpeg"}));p+=l}
+ const html=kopf.html.replace(/img\/([\w-]+\.jpg)/g,(x,nm)=>u[nm]||x).replace("<script>",()=>"<script>window.__IMG="+JSON.stringify(u)+";<\/script><script>");
+ w.blur();setTimeout(()=>{scrollTo(0,0);document.open();document.write(html);document.close()},150)}
+f.onsubmit=e=>{e.preventDefault();const v=norm(w.value);if(v)auf(v)};
+try{const s=localStorage.getItem("mvx-pw");if(s)auf(s,true)}catch(_){}
+}
+</script>
+</body>
+</html>
